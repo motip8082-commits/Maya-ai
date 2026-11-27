@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, active AI character, speech settings, mood, and backup preference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user UID." },
+        "displayName": { "type": "string", "description": "Display name shown in greetings." },
+        "email": { "type": "string", "description": "Optional user email." },
+        "selectedCharacterId": { "type": "string", "enum": ["maya", "nixon", "babe", "mh"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "voiceEnabled": { "type": "boolean" },
+        "handsFreeEnabled": { "type": "boolean" },
+        "speechRate": { "type": "number" },
+        "wakeWordEnabled": { "type": "boolean" },
+        "lowSpec2dFallback": { "type": "boolean" },
+        "currentMood": { "type": "string" },
+        "cloudBackupEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "selectedCharacterId",
+        "preferredLanguage",
+        "voiceEnabled",
+        "handsFreeEnabled",
+        "speechRate",
+        "wakeWordEnabled",
+        "lowSpec2dFallback",
+        "currentMood",
+        "cloudBackupEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User saved memory, personal detail, preference, journal entry, or favourite reply.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["personal", "preference", "fact", "favourite", "note", "journal"] },
+        "favourite": { "type": "boolean" },
+        "characterId": { "type": "string", "enum": ["maya", "nixon", "babe", "mh"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "content", "category", "favourite", "characterId", "createdAt", "updatedAt"]
+    },
+    "ChatMessageItem": {
+      "title": "ChatMessageItem",
+      "description": "Persisted conversation message between the user and Maya AI characters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["user", "assistant"] },
+        "characterId": { "type": "string", "enum": ["maya", "nixon", "babe", "mh"] },
+        "text": { "type": "string" },
+        "favourite": { "type": "boolean" },
+        "taskStepSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "sender", "characterId", "text", "favourite", "createdAt", "updatedAt"]
+    },
+    "AssistantTask": {
+      "title": "AssistantTask",
+      "description": "Task planner entry with step breakdown and execution status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "steps": { "type": "array" },
+        "status": { "type": "string", "enum": ["pending", "running", "awaiting_confirmation", "completed", "failed"] },
+        "actionType": { "type": "string", "enum": ["general", "open_app", "open_settings", "call", "sms", "youtube", "search", "camera", "location", "study"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "steps", "status", "actionType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and assistant preferences."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Owner-only saved memories, journal notes, and favourite replies."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageItem" },
+      "description": "Owner-only synced conversation history."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AssistantTask" },
+      "description": "Owner-only planned tasks and execution state."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Maya AI",
+  "description": "Futuristic 3D voice-first Android AI assistant featuring four distinct AI characters, offline-first speech & lip-sync, hands-free voice loop, device controls, task planner, and cloud memory sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCharacter(charId) {
+      return charId in ['maya', 'nixon', 'babe', 'mh'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             isValidCharacter(data.selectedCharacterId) &&
+             data.preferredLanguage in ['en', 'hi', 'hinglish'] &&
+             data.voiceEnabled is bool &&
+             data.handsFreeEnabled is bool &&
+             data.speechRate is number &&
+             data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             data.wakeWordEnabled is bool &&
+             data.lowSpec2dFallback is bool &&
+             data.currentMood is string &&
+             data.currentMood.size() >= 1 && data.currentMood.size() <= 40 &&
+             data.cloudBackupEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemory(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.content is string &&
+             data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.category in ['personal', 'preference', 'fact', 'favourite', 'note', 'journal'] &&
+             data.favourite is bool &&
+             isValidCharacter(data.characterId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.sender in ['user', 'assistant'] &&
+             isValidCharacter(data.characterId) &&
+             data.text is string &&
+             data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.favourite is bool &&
+             (!('taskStepSummary' in data) || (data.taskStepSummary is string && data.taskStepSummary.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTask(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.steps is list &&
+             data.steps.size() <= 12 &&
+             (data.steps.size() == 0 || data.steps[0] is string) &&
+             data.status in ['pending', 'running', 'awaiting_confirmation', 'completed', 'failed'] &&
+             data.actionType in ['general', 'open_app', 'open_settings', 'call', 'sms', 'youtube', 'search', 'camera', 'location', 'study'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'selectedCharacterId', 'preferredLanguage',
+                         'voiceEnabled', 'handsFreeEnabled', 'speechRate', 'wakeWordEnabled',
+                         'lowSpec2dFallback', 'currentMood', 'cloudBackupEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'selectedCharacterId', 'preferredLanguage',
+                         'voiceEnabled', 'handsFreeEnabled', 'speechRate', 'wakeWordEnabled',
+                         'lowSpec2dFallback', 'currentMood', 'cloudBackupEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'selectedCharacterId', 'preferredLanguage',
+                         'voiceEnabled', 'handsFreeEnabled', 'speechRate', 'wakeWordEnabled',
+                         'lowSpec2dFallback', 'currentMood', 'cloudBackupEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /memories/{memoryId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(memoryId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(memoryId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'content', 'category',
+                           'favourite', 'characterId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'content', 'category',
+                           'favourite', 'characterId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMemory(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMemory(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'content', 'category', 'favourite', 'characterId', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(memoryId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(messageId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(messageId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'sender', 'characterId', 'text',
+                           'favourite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sender', 'characterId', 'text',
+                           'favourite', 'taskStepSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMessage(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(messageId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMessage(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'favourite', 'text', 'taskStepSummary', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(messageId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(taskId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(taskId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'steps', 'status',
+                           'actionType', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'steps', 'status',
+                           'actionType', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTask(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(taskId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'completed' &&
+                         isValidTask(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'steps', 'status', 'actionType', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(taskId);
+      }
+    }
+  }
+}

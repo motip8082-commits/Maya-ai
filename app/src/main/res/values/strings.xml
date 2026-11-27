@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Maya AI</string>
+    <string name="app_subtitle">Your AI Assistant</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="stop_maya">Stop Maya</string>
+    <string name="ask_maya_hint">Ask Maya anything (English / हिंदी / Hinglish)...</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_scout">Scout</string>
+    <string name="nav_mic">Voice</string>
+    <string name="nav_location">Location</string>
+    <string name="nav_chat">Chat</string>
+    <string name="cd_menu">Open navigation menu</string>
+    <string name="cd_notifications">Open notifications and task alerts</string>
+    <string name="cd_microphone">Start or stop voice input</string>
+    <string name="cd_send">Send message</string>
+    <string name="cd_character_stage">Interactive Maya assistant character</string>
+</resources>
